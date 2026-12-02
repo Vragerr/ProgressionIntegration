@@ -22,6 +22,9 @@ namespace ProgressionIntegration
         private static readonly ConditionalWeakTable<ResearchManager, Dictionary<string, float>> Pending =
             new ConditionalWeakTable<ResearchManager, Dictionary<string, float>>();
 
+        internal const string BionicsPackage = "ferny.progressionbionics";
+        private static readonly bool bionicsActive = ModsConfig.IsActive(BionicsPackage) &&
+            IntegrationMod.StartupSettings?.ArchiveMissingBionicsProgress != false;
         private static AccessTools.FieldRef<bool> suppressGroupedUnlocks;
 
         internal static bool GroupedUnlocksReady { get; private set; }
@@ -145,8 +148,13 @@ namespace ProgressionIntegration
                 return;
 
             var pending = Pending.GetOrCreateValue(__instance);
-            __state = RetiredResearchFilter.Apply(Scribe.loader.curXmlParent, pending);
+            __state = RetiredResearchFilter.Apply(Scribe.loader.curXmlParent, pending,
+                bionicsActive ? MissingBionicsResearch : null);
         }
+
+        private static bool MissingBionicsResearch(string name) =>
+            name.StartsWith("Ferny_Bionics_", StringComparison.Ordinal) &&
+            DefDatabase<ResearchProjectDef>.GetNamedSilentFail(name) == null;
 
         private static Exception RestoreNodes(Exception __exception, RetiredResearchFilter __state)
         {

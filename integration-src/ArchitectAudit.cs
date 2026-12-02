@@ -16,11 +16,19 @@ namespace ProgressionIntegration
     {
         public bool ShowUncategorized = true;
         public bool MedievalBoiler = true;
+        public bool GuardLeadershipFaction = true;
+        public bool GuardFleetWithoutWorld = true;
+        public bool ProtectEducationGatherings = true;
+        public bool ArchiveMissingBionicsProgress = true;
 
         public bool MedievalMaterials = true, DarkAgesFacilities = true, Brm = true, Refinery = true;
 
         public override void ExposeData()
         {
+            Scribe_Values.Look(ref ArchiveMissingBionicsProgress, "archiveMissingBionicsProgress", true);
+            Scribe_Values.Look(ref ProtectEducationGatherings, "protectEducationGatherings", true);
+            Scribe_Values.Look(ref GuardFleetWithoutWorld, "guardFleetWithoutWorld", true);
+            Scribe_Values.Look(ref GuardLeadershipFaction, "guardLeadershipFactionDef", true);
             Scribe_Values.Look(ref MedievalBoiler, "enableMedievalBoilerHeating", true);
             Scribe_Values.Look(ref ShowUncategorized, "showUncategorized", true);
             Scribe_Values.Look(ref MedievalMaterials, "enableMedievalMaterials", true);
@@ -43,6 +51,10 @@ namespace ProgressionIntegration
             Settings = GetSettings<IntegrationSettings>();
             StartupSettings = new IntegrationSettings
             {
+                GuardLeadershipFaction = Settings.GuardLeadershipFaction,
+                GuardFleetWithoutWorld = Settings.GuardFleetWithoutWorld,
+                ProtectEducationGatherings = Settings.ProtectEducationGatherings,
+                ArchiveMissingBionicsProgress = Settings.ArchiveMissingBionicsProgress,
                 MedievalBoiler = Settings.MedievalBoiler,
                 MedievalMaterials = Settings.MedievalMaterials,
                 DarkAgesFacilities = Settings.DarkAgesFacilities,
@@ -127,12 +139,23 @@ namespace ProgressionIntegration
                         if (StartupSettings.MedievalBoiler && !MedievalBoiler.Ready && !MedievalBoiler.ProvidedByAnotherMod)
                             listing.Label("PI.Settings.MedievalBoilerUnavailable".Translate());
                     }
+                    if (ModsConfig.IsActive(ResearchIntegration.BionicsPackage))
+                        listing.CheckboxLabeled("PI.Settings.ArchiveMissingBionics".Translate(),
+                            ref Settings.ArchiveMissingBionicsProgress, "PI.Settings.Restart".Translate());
+                    if (ModsConfig.IsActive(TemporaryCompatibilityFixes.FleetPackage))
+                        listing.CheckboxLabeled("PI.Settings.FleetGuard".Translate(),
+                            ref Settings.GuardFleetWithoutWorld, "PI.Settings.Restart".Translate());
+                    if (ModsConfig.IsActive(TemporaryCompatibilityFixes.LeadershipPackage))
+                        listing.CheckboxLabeled("PI.Settings.LeadershipGuard".Translate(),
+                            ref Settings.GuardLeadershipFaction, "PI.Settings.Restart".Translate());
                     if (Array.TrueForAll(vehicle, ModsConfig.IsActive) && !ResearchIntegration.GroupedUnlocksReady)
                         listing.Label(IntegrationAvailability.Describe("Transport research unlocks", false, StartupSettings.Brm, vehicle));
                     if (Array.TrueForAll(refinery, ModsConfig.IsActive) && (!RefineryInputGuard.Ready || !RefineryCapacityGuard.Ready))
                         listing.Label(IntegrationAvailability.Describe("Rimefeller processing", false, StartupSettings.Refinery, refinery));
                     break;
                 case 2:
+                    if (ModsConfig.IsActive(DpaContract.Package) && listing.ButtonText("PI.DPA.Title".Translate()))
+                        DpaSession.Open();
                     if (listing.ButtonText("PI.Settings.LogStatus".Translate()))
                         IntegrationStatus.LogStatus();
                     if (Find.CurrentMap != null && listing.ButtonText("PI.Settings.LogArchitect".Translate()))

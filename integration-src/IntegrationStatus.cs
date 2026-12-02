@@ -43,7 +43,9 @@ namespace ProgressionIntegration
                 .Append(" observed=").Append(targets.Count).Append('/').Append(required);
             foreach (var method in targets)
                 output.AppendLine().Append("  ").Append(method.DeclaringType?.FullName).Append('.').Append(method)
-                    .Append(" assembly=").Append(method.DeclaringType?.Assembly.GetName().Version);
+                    .Append(" assembly=").Append(method.DeclaringType?.Assembly.GetName().Version)
+                    .Append(" other owners=").Append(string.Join(", ", Harmony.GetPatchInfo(method).Owners
+                        .Where(other => other != owner)));
         }
 
         [DebugAction("Progression Integration", "Log integration status")]
@@ -53,6 +55,13 @@ namespace ProgressionIntegration
             const string owner = "local.progressionintegration.";
             var vehicle = new[] { "smashphil.vehicleframework", "sarg.alphavehiclesneolithic" };
             var rcp = new[] { "dubwise.rimefeller", "kahirdragoon.rimefellercompatpatch11111", "oskarpotocki.vanillafactionsexpanded.core" };
+            Append(report, "PI-TEMP-FLEET", TemporaryCompatibilityFixes.FleetOwner, 1, new[] { TemporaryCompatibilityFixes.FleetPackage },
+                setting: IntegrationMod.StartupSettings?.GuardFleetWithoutWorld != false,
+                failed: Failures.Keys.Any(key => key.StartsWith("PI-TEMP-FLEET")));
+            Append(report, "PI-TEMP-LEADERSHIP", TemporaryCompatibilityFixes.LeadershipOwner, 1, new[] { TemporaryCompatibilityFixes.LeadershipPackage },
+                setting: IntegrationMod.StartupSettings?.GuardLeadershipFaction != false);
+            if (ModsConfig.IsActive(EducationGathering.Package))
+                report.AppendLine().Append("Education gathering guard suspended pending normal lesson attendance.");
             Append(report, "Architect", owner + "architect", 4, new[] { "brrainz.harmony" });
             Append(report, "Vehicle unlocks", owner + "research.unlocks", 1, vehicle);
             Append(report, "BRM groups", owner + "research.groups", 1, vehicle.Concat(new[] { "ferny.noderesearch" }).ToArray(),

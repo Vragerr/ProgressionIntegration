@@ -13,12 +13,17 @@ namespace ProgressionIntegration
         };
 
         public static RetiredResearchFilter Apply(XmlNode parent, Dictionary<string, float> pending)
+            => Apply(parent, pending, null);
+
+        internal static RetiredResearchFilter Apply(XmlNode parent, Dictionary<string, float> pending,
+            Predicate<string> archiveMissing)
         {
+            bool ShouldArchive(string name) => Retired.Contains(name) || archiveMissing?.Invoke(name) == true;
             var progress = parent?["progress"];
             var keys = progress?["keys"]?.SelectNodes("li");
             var values = progress?["values"]?.SelectNodes("li");
             var current = parent?["currentProj"];
-            bool removeCurrent = current != null && Retired.Contains(current.InnerText);
+            bool removeCurrent = current != null && ShouldArchive(current.InnerText);
             if (keys == null || values == null || keys.Count != values.Count)
             {
                 if (!removeCurrent)
@@ -31,11 +36,14 @@ namespace ProgressionIntegration
                 for (int i = keys.Count - 1; i >= 0; i--)
                 {
                     string name = keys[i].InnerText;
-                    if (!Retired.Contains(name))
+                    if (!ShouldArchive(name))
                         continue;
 
-                    if (float.TryParse(values[i].InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out float amount) &&
-                        float.IsFinite(amount) && amount > 0)
+                    bool parsed = float.TryParse(values[i].InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out float amount) &&
+                        float.IsFinite(amount);
+                    if (!parsed && !Retired.Contains(name))
+                        continue;
+                    if (parsed && amount > 0)
                     {
                         if (!pending.TryGetValue(name, out float previous) || amount > previous)
                             pending[name] = amount;
